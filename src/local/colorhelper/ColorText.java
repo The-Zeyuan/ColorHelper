@@ -33,13 +33,19 @@ public final class ColorText {
     }
 
     public static ChatInput chatInput(String text) {
+        return chatInput(text, false);
+    }
+
+    // Stored legacy names already use § codes. Their ampersands are ordinary
+    // characters, and a hex prefix is not a supported legacy color.
+    private static ChatInput chatInput(String text, boolean storedName) {
         if (text.indexOf(SECTION) < 0 && !text.contains(SIGN_ESCAPE) && !text.contains(SLASH_ESCAPE)) return new ChatInput(text,false);
         boolean meaningful = false;
         for (int i=0; i<text.length();) {
             char c = text.charAt(i);
-            if (c == SECTION || c == '&') {
+            if (c == SECTION || (!storedName && c == '&')) {
                 if (codeAt(text,i) >= 0) { i+=2; continue; }
-                if (hexAt(text,i) >= 0) { i+=8; continue; }
+                if (!storedName && hexAt(text,i) >= 0) { i+=8; continue; }
             }
             if (!Character.isWhitespace(c)) { meaningful = true; break; }
             i++;
@@ -60,11 +66,11 @@ public final class ColorText {
                     }
                     out.append(SIGN_ESCAPE); literal=true; i++; continue;
                 }
-                if (next == '&') { out.append("\\&"); i++; continue; }
+                if (!storedName && next == '&') { out.append("\\&"); i++; continue; }
             }
-            if (c == '&' && (text.startsWith(SIGN_ESCAPE,i) || text.startsWith(SLASH_ESCAPE,i))) { out.append("\\&"); continue; }
+            if (c == '&' && (storedName || text.startsWith(SIGN_ESCAPE,i) || text.startsWith(SLASH_ESCAPE,i))) { out.append("\\&"); continue; }
             if (c == SECTION || c == '&') {
-                int length = codeAt(text,i) >= 0 ? 2 : hexAt(text,i) >= 0 ? 8 : 0;
+                int length = codeAt(text,i) >= 0 ? 2 : !storedName && hexAt(text,i) >= 0 ? 8 : 0;
                 if (meaningful && length > 0 && (i+length < text.length() || styled)) {
                     out.append('&').append(text,i+1,i+length);
                     styled=true; i+=length-1; continue;
@@ -104,6 +110,13 @@ public final class ColorText {
         return value != null && (value.indexOf('&') >= 0 || value.indexOf(SECTION) >= 0);
     }
 
+    /** Restore literal glyphs only in the displayed name, leaving its saved string intact. */
+    public static MutableComponent legacyLabel(String stored) {
+        if (stored.indexOf(SECTION) < 0) return Component.literal(stored);
+        var input = chatInput(stored, true);
+        return input.literal() ? chat(input.wire()) : Component.literal(stored);
+    }
+
     private static int codeAt(String s, int start) {
         if (start + 1 >= s.length() || (s.charAt(start) != '&' && s.charAt(start) != SECTION)) return -1;
         return CODES.indexOf(Character.toLowerCase(s.charAt(start + 1)));
@@ -130,7 +143,10 @@ public final class ColorText {
         for (int i = 0; i < value.length(); i++) {
             char c = value.charAt(i);
             int code = codeAt(value,i);
-            if (c == '\\' && i+1 < value.length() && value.charAt(i+1) == '&') {
+            boolean escapedSection = c == '\\' && i+1 < value.length() && value.charAt(i+1) == SECTION;
+            if (escapedSection) {
+                c = SECTION; i++;
+            } else if (c == '\\' && i+1 < value.length() && value.charAt(i+1) == '&') {
                 c = '&'; i++;
             } else if (code >= 0 && (i+2 < value.length() || styled)) {
                 styled = true;
@@ -157,6 +173,7 @@ public final class ColorText {
                 emitted = flags;
             }
             visible |= !Character.isWhitespace(c);
+            if (escapedSection) out.append('\\');
             out.append(c);
         }
         return visible ? out.toString() : value;
@@ -202,12 +219,24 @@ public final class ColorText {
      * stays local, so a sign costs one position regardless of how it is used.
      */
     public static MutableComponent anvilName(String source) {
+        return formatWithLiterals(source, true, 2048);
+    }
+
+    public static MutableComponent bookPage(String source) {
+        return source.indexOf(SECTION) >= 0
+            ? formatWithLiterals(source, false, 128) : format(source, false, 128);
+    }
+
+    public static MutableComponent signLine(String source) {
+        return source.indexOf(SECTION) >= 0
+            ? formatWithLiterals(source, false, 2048) : format(source, false);
+    }
+
+    private static MutableComponent formatWithLiterals(String source, boolean item, int maxRuns) {
         if (!mightFormat(source)) return TextLimits.literal(source);
-        var message = tryFormat(chatInput(source).wire(),true,2048,true);
+        var message = tryFormat(chatInput(source).wire(), item, maxRuns, true);
         if (message != null) return message;
-        // An excessively fragmented name stays as a few plain, NBT-safe runs.
-        // Mark the original string as literal, or the vanilla font would eat
-        // each sign plus its following character, potentially hiding the name.
+        // Keep the original text readable if it exceeds the style run budget.
         var plain = TextLimits.literal(source);
         if (source.indexOf(SECTION) >= 0) plain.setStyle(Style.EMPTY.withInsertion("§"));
         return plain;
@@ -304,17 +333,17 @@ public final class ColorText {
     public static WrittenBookContent signedBook(WrittenBookContent book) {
         return new WrittenBookContent(
             book.title().map(ColorText::bookTitle), book.author(), book.generation(),
-            book.pages().stream().map(page -> page.map(text -> stylePlain(text, 128))).toList(), book.resolved());
+            book.pages().stream().map(page -> page.map(text -> stylePlain(text, ColorText::bookPage))).toList(), book.resolved());
     }
 
     public static Component stylePlain(Component original) {
-        return stylePlain(original,2048);
+        return stylePlain(original, text -> format(text, false));
     }
 
-    private static Component stylePlain(Component original, int maxRuns) {
+    private static Component stylePlain(Component original, java.util.function.Function<String, Component> formatter) {
         if (original == null || !original.getStyle().isEmpty() || !original.getSiblings().isEmpty()
                 || !(original.getContents() instanceof net.minecraft.network.chat.contents.PlainTextContents literal)
                 || !mightFormat(literal.text())) return original;
-        return format(literal.text(), false, maxRuns);
+        return formatter.apply(literal.text());
     }
 }

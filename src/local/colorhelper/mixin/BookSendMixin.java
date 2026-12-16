@@ -2,6 +2,7 @@ package local.colorhelper.mixin;
 
 import java.util.List;
 import java.util.Optional;
+import local.colorhelper.ClientSupport;
 import local.colorhelper.ColorText;
 import net.minecraft.client.gui.screens.inventory.BookSignScreen;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,11 +15,11 @@ abstract class BookSendMixin {
     @ModifyArg(method = "saveChanges", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/network/protocol/game/ServerboundEditBookPacket;<init>(ILjava/util/List;Ljava/util/Optional;)V"), index = 1)
     private List<String> colorhelper$pages(List<String> pages) {
-        return ColorText.wireLines(pages);
+        return ClientSupport.bookSections() ? pages : ColorText.wireLines(pages);
     }
     @ModifyArg(method = "saveChanges", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/network/protocol/game/ServerboundEditBookPacket;<init>(ILjava/util/List;Ljava/util/Optional;)V"), index = 2)
     private Optional<String> colorhelper$title(Optional<String> title) {
-        return title.map(ColorText::wire);
+        return ClientSupport.bookSections() ? title : title.map(ColorText::wire);
     }
 }

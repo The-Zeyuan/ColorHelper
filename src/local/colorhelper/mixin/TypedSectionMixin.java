@@ -13,6 +13,6 @@ abstract class TypedSectionMixin {
     @ModifyExpressionValue(method = "charTyped", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/client/input/CharacterEvent;isAllowedChatCharacter()Z"))
     private boolean colorhelper$section(boolean accepted, CharacterEvent key) {
-        return accepted || (key.codepoint() == '§' && Preview.acceptsInput());
+        return accepted || (key.codepoint() == '§' && Preview.acceptsInput(this));
     }
 }

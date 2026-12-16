@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import local.colorhelper.*;
 import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.util.StringUtil;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,7 +23,7 @@ abstract class OldSignInputMixin {
     @WrapOperation(method = "getClipboardContents", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/ChatFormatting;stripFormatting(Ljava/lang/String;)Ljava/lang/String;"))
     private static String colorhelper$signClipboard(String text, Operation<String> original) {
-        return text.indexOf('§') >= 0 && Preview.editingSign()
-            ? SectionInput.filter(text, part -> original.call(part)) : original.call(text);
+        return Preview.editingSign()
+            ? SectionInput.filter(text, part -> StringUtil.filterText(original.call(part))) : original.call(text);
     }
 }

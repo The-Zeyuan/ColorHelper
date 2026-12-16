@@ -33,7 +33,7 @@ abstract class SignMixin {
     private static Component colorhelper$line(Component previous, Component next) {
         String text = next.getString();
         if (previous.getString().equals(text)) return previous;
-        return ColorText.mightFormat(text) ? ColorText.format(text, false) : next;
+        return ColorText.mightFormat(text) ? ColorText.signLine(text) : next;
     }
 }
 

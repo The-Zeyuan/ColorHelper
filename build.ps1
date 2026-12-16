@@ -50,7 +50,7 @@ foreach($version in $Versions) {
     if (-not $jarClasses -or $version -eq '26.3') { $jarClasses = $classes.FullName }
 }
 if (-not $jarClasses) {throw 'Choose at least one version.'}
-$output = Join-Path (Split-Path -Path $PSScriptRoot -Parent) 'ColorHelper-1.1.2+mc26.3-26.4.jar'
+$output = Join-Path (Split-Path -Path $PSScriptRoot -Parent) 'ColorHelper-1.1.4+mc26.3-26.4.jar'
 & "$JavaHome\bin\jar.exe" --create --date=2026-12-15T00:00:00Z --file $output -C $jarClasses . -C "$PSScriptRoot\resources" .
 if ($LASTEXITCODE -ne 0) {throw 'Packaging failed'}
 Get-FileHash -LiteralPath $output -Algorithm SHA256 | Format-List

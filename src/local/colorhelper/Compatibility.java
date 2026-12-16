@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 /** Do not install a second set of server-side formatters alongside Panda Colors. */
 public final class Compatibility implements IMixinConfigPlugin {
-    private static final Set<String> SHARED = Set.of("AnvilMixin", "BookMixin", "SignMixin");
+    private static final Set<String> SHARED = Set.of("AnvilMixin", "BookMixin", "SignMixin", "SignPacketMixin");
 
     public static boolean usesPandaColors() {
         return FabricLoader.getInstance().isModLoaded("panda-colors");
@@ -29,7 +29,8 @@ public final class Compatibility implements IMixinConfigPlugin {
         boolean oldSign = loader.getModContainer("minecraft")
                 .map(mod -> "26.3".equals(mod.getMetadata().getVersion().getFriendlyString()))
                 .orElse(false);
-        return oldSign ? List.of("OldSignInputMixin") : List.of();
+        return oldSign ? List.of("OldSignInputMixin", "OldSignRenderMixin")
+            : List.of("SignLineInputMixin", "SignLineRenderMixin");
     }
     @Override public void preApply(String target, ClassNode node, String mixin, IMixinInfo info) {}
     @Override public void postApply(String target, ClassNode node, String mixin, IMixinInfo info) {}

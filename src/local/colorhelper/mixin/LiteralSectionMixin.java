@@ -11,8 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(StringDecomposer.class)
 abstract class LiteralSectionMixin {
     // Ordinary strings and all existing legacy color processing are untouched.
-    // Only the literal sign components and unformatted anvil overflow carry
-    // this insertion marker. Normal legacy components keep vanilla behavior.
+    // Literal sign components, plain-text fallback and editable book pages use this marker.
     @Inject(method = "iterateFormatted(Ljava/lang/String;ILnet/minecraft/network/chat/Style;Lnet/minecraft/network/chat/Style;Lnet/minecraft/util/FormattedCharSink;)Z",
         at = @At("HEAD"), cancellable = true)
     private static void colorhelper$literalSection(String text, int offset, Style style, Style reset,

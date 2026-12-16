@@ -13,8 +13,8 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class ServerNameMixin implements MenuName {
     @Shadow private EditBox nameEdit;
 
-    @Override public boolean colorhelper$editingName() {
-        return nameEdit != null && nameEdit.isFocused();
+    @Override public EditBox colorhelper$nameField() {
+        return nameEdit;
     }
 
     // Only the first getValue() is the name. Never modify the server address.

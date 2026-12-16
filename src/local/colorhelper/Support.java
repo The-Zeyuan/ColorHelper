@@ -27,10 +27,24 @@ public record Support() implements CustomPacketPayload {
         @Override public Type<AnvilText> type() { return TYPE; }
     }
 
+    public record BookText() implements CustomPacketPayload {
+        public static final Type<BookText> TYPE = new Type<>(Identifier.fromNamespaceAndPath("colorhelper", "book_section_v1"));
+        @Override public Type<BookText> type() { return TYPE; }
+    }
+
+    public record SignLines() implements CustomPacketPayload {
+        public static final Type<SignLines> TYPE = new Type<>(Identifier.fromNamespaceAndPath("colorhelper", "sign_section_v1"));
+        @Override public Type<SignLines> type() { return TYPE; }
+    }
+
     public static void register() {
+        PayloadTypeRegistry.serverboundPlay().register(SignLines.TYPE, StreamCodec.unit(new SignLines()));
+        PayloadTypeRegistry.serverboundPlay().register(BookText.TYPE, StreamCodec.unit(new BookText()));
         PayloadTypeRegistry.serverboundPlay().register(AnvilText.TYPE, StreamCodec.unit(new AnvilText()));
         PayloadTypeRegistry.serverboundPlay().register(Literal.TYPE, StreamCodec.unit(new Literal()));
         if (!Compatibility.usesPandaColors()) {
+            ServerPlayNetworking.registerGlobalReceiver(SignLines.TYPE, (payload, context) -> {});
+            ServerPlayNetworking.registerGlobalReceiver(BookText.TYPE, (payload, context) -> {});
             ServerPlayNetworking.registerGlobalReceiver(AnvilText.TYPE, (payload, context) -> {});
             ServerPlayNetworking.registerGlobalReceiver(Literal.TYPE, (payload, context) -> {});
         }

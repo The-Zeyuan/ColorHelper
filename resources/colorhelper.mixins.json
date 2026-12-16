@@ -1,0 +1,33 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "local.colorhelper.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "AnvilMixin",
+    "BookMixin",
+    "SignMixin",
+    "AnvilLengthMixin",
+    "ChatLengthMixin",
+    "ChatRecipientMixin"
+  ],
+  "client": [
+    "ServerNameMixin",
+    "WorldNameMixin",
+    "CreateWorldMixin",
+    "SignAccess",
+    "PreviewMixin",
+    "EditSectionMixin",
+    "TypedSectionMixin",
+    "PageSectionMixin",
+    "SignSendMixin",
+    "BookSendMixin",
+    "AnvilScreenMixin",
+    "ChatScreenMixin",
+    "LiteralSectionMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "plugin": "local.colorhelper.Compatibility"
+}
